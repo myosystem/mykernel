@@ -8,9 +8,9 @@ add_executable(mykernel ${KERNEL_SRCS})
 
 target_include_directories(mykernel PRIVATE include)
 
-# 공용 freestanding 플래그는 myos_flags(cmake/freestanding.cmake)로 일원화.
+# 공용 freestanding 플래그는 myos_flags_kernel(cmake/freestanding.cmake)로 일원화.
 # 커널 전용 플래그(-Werror)만 여기서 추가.
-target_link_libraries(mykernel PRIVATE myos_flags)
+target_link_libraries(mykernel PRIVATE myos_flags_kernel)
 
 target_compile_options(mykernel PRIVATE -Werror)
 

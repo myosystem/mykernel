@@ -17,7 +17,7 @@ OBJCOPY := objcopy
 
 CXXFLAGS := \
   -m64 -std=c++20 -masm=intel -Werror \
-  -ffreestanding -fno-rtti -fno-exceptions \
+  -ffreestanding -nostdinc++ -fno-rtti -fno-exceptions \
   -fno-zero-initialized-in-bss -fno-common \
   -mno-sse -mno-sse2 -mno-mmx -mno-3dnow -mno-80387 \
   -msoft-float -mno-red-zone \
