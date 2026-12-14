@@ -16,6 +16,7 @@
 #include "net/udp.h"
 extern uint64_t get_cycles();
 extern vector<NetDevice*>* netdevices;
+extern uint64_t next_process_time;
 #define min(a, b) ((a) < (b) ? (a) : (b))
 #define GOP_PIXEL_FORMAT_RGBR     0   // PixelRedGreenBlueReserved8BitPerColor
 #define GOP_PIXEL_FORMAT_BGRR     1   // PixelBlueGreenRedReserved8BitPerColor
