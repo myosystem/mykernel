@@ -9,7 +9,7 @@ class Kernel_Stack {
 private:
 	static constexpr inline size_t page = 2;
 	static inline vector<uint64_t>* bitmap;
-	static inline uint8_t bitmap_buff[sizeof(vector<uint64_t>)];
+	alignas(vector<uint64_t>) static inline uint8_t bitmap_buff[sizeof(vector<uint64_t>)];
 public:
 	static void init() {
 		bitmap = new (bitmap_buff) vector<uint64_t>();
