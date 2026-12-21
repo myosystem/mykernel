@@ -35,6 +35,7 @@ public:
 	void operator delete(void* ptr) {
 		if (ptr == nullptr) return;
 		uint64_t n = ((uint64_t)ptr - pml4_addr(PML4::PROCESS_KERNEL_STACK_HEAP)) / PageSize;
+		n--;
 		n /= (page + 1);
 		if (n >> 6 >= bitmap->size()) return;
 		(*bitmap)[n >> 6] &= ~(1ull << (n & 63));
@@ -43,7 +44,7 @@ public:
 	}
 	static uint64_t get_stack_top(uint64_t stack_addr) {
 		uint64_t stack_top = (stack_addr - pml4_addr(PML4::PROCESS_KERNEL_STACK_HEAP)) / PageSize;
-		stack_top = (stack_top / (page + 1)) * (page + 1) + page + 1;
+		stack_top = ((stack_top - 1) / (page + 1)) * (page + 1) + page + 1;
 		stack_top *= PageSize;
 		return stack_top + pml4_addr(PML4::PROCESS_KERNEL_STACK_HEAP);
 	}
