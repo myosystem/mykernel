@@ -180,6 +180,8 @@ Process::~Process() {
     }
     mmap_table = nullptr;
 
+    kernel_stack = (uint64_t*)Kernel_Stack::get_stack_top((uint64_t)kernel_stack);
+
     for (uint64_t i = 0; i < children.size(); i++) {
         Process* child = GetProcess(children[i]);
         if (child->parent == id) {
