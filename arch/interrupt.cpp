@@ -68,14 +68,14 @@ isr_common:
 static uint64_t interrupt_list[IDT_SIZE];
 void dispatch(context_t* frame) {
     if(!now_process) { ((void(*)(interrupt_frame_t*))interrupt_list[frame->vec])(frame); return; }
-    if (!(now_process->state & PROCESS_STATE_WAITING)) {
+    if (frame->cs & 0x3) {
         now_process->kernel_stack = (uint64_t*)frame;
     }
     ((void(*)(interrupt_frame_t*))interrupt_list[frame->vec])(frame);
-    if (!(now_process->state & PROCESS_STATE_WAITING)) {
+    if (frame->cs & 0x3) {
         now_process->kernel_stack = (uint64_t*)frame;
+        now_process->enter_process();
     }
-    now_process->enter_process();
 }
 void set_interrupt(int n, uint64_t handler, uint16_t selector, uint8_t flags) {
     set_idt_gate(n, selector, flags);
