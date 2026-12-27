@@ -196,6 +196,20 @@ void waiting_handler(context_t* frame) {
         time_event->push(event);
         break;
     }
+    case 34: // yield
+    {
+        now_process->save_sse();
+        process_queue->enqueue(now_process->id);
+        now_process = next_process();
+        uint64_t nowtime = tsc_get();
+        next_process_time = nowtime + ms_to_ticks(now_process->time_slice);
+        uint64_t nexttime = next_process_time;
+        if (time_event->isEmpty() == false) {
+            nexttime = min(next_process_time, time_event->top().time);
+        }
+        tsc_deadline_set(nexttime);
+        now_process->run_process();
+    }
 	case 0x35:  //xHCI Event Interrupt
     {
         if ((frame->cs & 0x03) != 0) {
