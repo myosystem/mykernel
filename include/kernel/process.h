@@ -223,6 +223,7 @@ private:
     Context* signal_save_queue;
     uint64_t signal_handlers[SIGCOUNT] = { 0, };
 	uint64_t signals_pending = 0;
+    uint64_t run_signal(context_t* ctx);
     uint64_t run_signal(context_t* ctx, int signo);
 public:
     uint64_t cr3;

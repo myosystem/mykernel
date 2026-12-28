@@ -836,6 +836,14 @@ uint64_t Process::run_signal(context_t* ctx, int signo) {
         return 0;
     }
 }
+uint64_t Process::run_signal(context_t* ctx) {
+    while (signals_pending) {
+        size_t i = __builtin_ctzll(signals_pending);
+        signals_pending &= ~(1ull << i);
+        run_signal(ctx, i);
+    }
+    return 0;
+}
 uint64_t get_process_count() {
     return Process::get_count();
 }
