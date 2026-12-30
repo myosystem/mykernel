@@ -766,11 +766,10 @@ uint64_t Process::wait() {
 }
 extern uint64_t next_process_time;
 #define min(a, b) ((a) < (b) ? (a) : (b))
-uint64_t Process::run_signal(context_t* ctx, int signo) {
-    if (signo >= SIGCOUNT || signo <= 0) return -1;
-    auto exit = [&]() {
+extern uint64_t next_process_time;
+void Process::kill(uint64_t result) {
         Process* exiting = this;
-        exiting->time_slice = (uint64_t)signo << 32;
+    exiting->time_slice = result;
         exiting->~Process();
         if (exiting->parent == (uint64_t)-1) {
             Process::operator delete(exiting);
@@ -785,9 +784,12 @@ uint64_t Process::run_signal(context_t* ctx, int signo) {
             tsc_deadline_set(nexttime);
             now_process->run_process();
         }
-        };
+}
+uint64_t Process::run_signal(context_t* ctx, int signo) {
+    if (signo >= SIGCOUNT || signo <= 0) return -1;
+    
     if (signo == SIGKILL) {
-        exit();
+        kill((uint64_t)signo << 32);
         return 0;
     }
     if (signal_handlers[signo] == SIG_IGN) {
@@ -795,7 +797,7 @@ uint64_t Process::run_signal(context_t* ctx, int signo) {
     }
     else if (signal_handlers[signo] == SIG_DFL) {
         if (SIGRTMIN <= signo && signo <= SIGRTMAX) {
-            exit();
+            kill((uint64_t)signo << 32);
         }
         switch (signo) {
         case SIGHUP:
@@ -818,7 +820,7 @@ uint64_t Process::run_signal(context_t* ctx, int signo) {
         case SIGPROF:
         case SIGPOLL:
         case SIGSYS:
-            exit();
+            kill((uint64_t)signo << 32);
             return 0;
         }
         return 0;

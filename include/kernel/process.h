@@ -263,6 +263,7 @@ public:
 	uint64_t exec(const char* path, const char* argv[], context_t* ctx);
     uint64_t wait();
 	uint64_t waitpid(uint64_t pid);
+    void kill(uint64_t result);
     void save_sse();
 };
 extern queue<size_t>* process_queue;   //todo - queue를 코어 개수에 맞게 생성할 수 있도록 확장 필요
