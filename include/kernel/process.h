@@ -265,6 +265,7 @@ public:
 	uint64_t waitpid(uint64_t pid);
     void kill(uint64_t result);
     void save_sse();
+    uint64_t exit_signal(context_t* ctx);
 };
 extern queue<size_t>* process_queue;   //todo - queue를 코어 개수에 맞게 생성할 수 있도록 확장 필요
 extern HeapTree<KEvent>* time_event;

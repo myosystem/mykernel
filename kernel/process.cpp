@@ -846,6 +846,16 @@ uint64_t Process::run_signal(context_t* ctx) {
     }
     return 0;
 }
+uint64_t Process::exit_signal(context_t* ctx) {
+    if (signal_save_queue == nullptr) {
+        kill((uint64_t)SIGSEGV << 32);
+    }
+    *ctx = *signal_save_queue;
+    uint64_t save = signal_save_queue->args[0];
+    delete signal_save_queue;
+    signal_save_queue = (Context*)save;
+    return 0;
+}
 uint64_t get_process_count() {
     return Process::get_count();
 }
