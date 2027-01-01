@@ -526,6 +526,26 @@ __attribute__((noinline)) void syscall_handler(context_t* frame) {
 		}
 		break;
 	}
+	case 40: // exit signal
+	{
+		now_process->exit_signal(frame);
+		break;
+	}
+	case 41: // send signal
+	{
+		if (Process::get(frame->rdi)) {
+			frame->rax = ((Process*)Process::get(frame->rdi))->signal(frame->rsi);
+		}
+		else {
+			frame->rax = 3;
+		}
+		break;
+	}
+	case 42: // signal
+	{
+		frame->rax = now_process->change_signal(frame->rdi, frame->rsi);
+		break;
+	}
 	case 45: // brk
 	{
 		uint64_t new_heap_bottom = frame->rdi;

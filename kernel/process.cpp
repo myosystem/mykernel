@@ -335,6 +335,8 @@ void Process::run_process() {
     );
     virt_page_allocator = this->pallocator;
     virt_page_allocator->setCr3();
+    if (((context_t*)now_rsp)->cs & 0b11)
+        run_signal((context_t*)now_rsp);
     __asm__ __volatile__ (
         "mov rsp, %[now_rsp]\n\t"
         "pop rax\n\t"
@@ -371,6 +373,8 @@ __attribute__((noreturn))
 void Process::enter_process() {
     tss.rsp0 = (uint64_t)this->kernel_stack + sizeof(context_t);
     uint64_t now_rsp = (uint64_t)this->kernel_stack;
+    if (((context_t*)now_rsp)->cs & 0b11)
+        run_signal((context_t*)now_rsp);
     __asm__ __volatile__(
         "mov rsp, %[now_rsp]\n\t"
         "pop rax\n\t"
@@ -622,6 +626,20 @@ uint64_t Process::fork(context_t* ctx) {
         last_child_entry = new_entry;
         entry = entry->next;
     }
+    Context* signals = this->signal_save_queue;
+    Context* last_signal = nullptr;
+    while (signals) {
+        Context* new_signal = new Context(*signals);
+        if (last_signal) {
+            last_signal->args[0] = (uint64_t)new_signal;
+        }
+        else {
+            child->signal_save_queue = new_signal;
+        }
+        last_signal = new_signal;
+        signals = (Context*)signals->args[0];
+    }
+    memcpy(child->signal_handlers, signal_handlers, sizeof(signal_handlers));
 	#ifdef TEST_MODE
     uint64_t __f2 = rdtsc_get();
 #endif
@@ -730,6 +748,7 @@ uint64_t Process::exec(const char* path, const char* argv[], context_t* ctx) {
 		ctx->rsi = argv_user;
 		phy_page_allocator->put_page(tmp_pa);
 	}
+    memset(signal_handlers, 0, sizeof(signal_handlers));
 	ctx->rflags = 0x202; // 인터럽트 허용
     ctx->cs = 0x1B; // 사용자 코드 세그먼트
 	ctx->ss = 0x23; // 사용자 데이터 세그먼트
@@ -764,26 +783,25 @@ uint64_t Process::wait() {
     }
     return ~0ULL; // 오류 시 -1 반환
 }
-extern uint64_t next_process_time;
 #define min(a, b) ((a) < (b) ? (a) : (b))
 extern uint64_t next_process_time;
 void Process::kill(uint64_t result) {
-        Process* exiting = this;
+    Process* exiting = this;
     exiting->time_slice = result;
-        exiting->~Process();
-        if (exiting->parent == (uint64_t)-1) {
-            Process::operator delete(exiting);
+    exiting->~Process();
+    if (exiting->parent == (uint64_t)-1) {
+        Process::operator delete(exiting);
+    }
+    if (now_process == exiting) {
+        now_process = next_process();
+        next_process_time = tsc_get() + ms_to_ticks(now_process->time_slice);
+        uint64_t nexttime = next_process_time;
+        if (time_event->isEmpty() == false) {
+            nexttime = min(next_process_time, time_event->top().time);
         }
-        if (now_process == exiting) {
-            now_process = next_process();
-            next_process_time = tsc_get() + ms_to_ticks(now_process->time_slice);
-            uint64_t nexttime = next_process_time;
-            if (time_event->isEmpty() == false) {
-                nexttime = min(next_process_time, time_event->top().time);
-            }
-            tsc_deadline_set(nexttime);
-            now_process->run_process();
-        }
+        tsc_deadline_set(nexttime);
+        now_process->run_process();
+    }
 }
 uint64_t Process::run_signal(context_t* ctx, int signo) {
     if (signo >= SIGCOUNT || signo <= 0) return -1;
@@ -830,6 +848,7 @@ uint64_t Process::run_signal(context_t* ctx, int signo) {
         Context* new_context = new Context(*ctx);
         new_context->args[0] = (uint64_t)signal_save_queue;
         signal_save_queue = new_context;
+        signal_save_queue->save_sse();
         ctx->rsp -= 128;
         ctx->rsp &= ~15LL;
         ctx->rip = code_va_base;
@@ -837,6 +856,13 @@ uint64_t Process::run_signal(context_t* ctx, int signo) {
         ctx->rsi = signal_handlers[signo];
         return 0;
     }
+}
+uint64_t Process::signal(size_t signo) {
+    if (signo < SIGCOUNT) {
+        signals_pending |= 1ull << signo;
+        return 0;
+    }
+    return 22;
 }
 uint64_t Process::run_signal(context_t* ctx) {
     while (signals_pending) {
@@ -851,6 +877,7 @@ uint64_t Process::exit_signal(context_t* ctx) {
         kill((uint64_t)SIGSEGV << 32);
     }
     *ctx = *signal_save_queue;
+    signal_save_queue->load_sse();
     uint64_t save = signal_save_queue->args[0];
     delete signal_save_queue;
     signal_save_queue = (Context*)save;

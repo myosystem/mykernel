@@ -4,7 +4,7 @@ asm(R"(
 .global sig_entry_end
 sig_entry:
     call rsi
-    mov  rax, 39
+    mov  rax, 40
     int  0x80
     ud2
 sig_entry_end:

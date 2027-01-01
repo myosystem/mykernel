@@ -14,9 +14,10 @@ typedef struct __context_t {
     uint64_t vec, errno;
     uint64_t rip, cs, rflags, rsp, ss;
 } context_t;
-class Context : public NewObject<pml4_addr(PML4::PROCESS_CONTEXT_HEAP), 256, nullptr, nullptr>, public context_t {
+class Context : public NewObject<pml4_addr(PML4::PROCESS_CONTEXT_HEAP), 1024, nullptr, nullptr>, public context_t {
 public:
-    uint64_t args[(256 - 24 - sizeof(context_t)) / 8];
+    uint64_t args[(512 - 24 - sizeof(context_t)) / 8];
+    uint8_t sse[512];
     Context() {
         memset((context_t*)this, 0, sizeof(context_t));
         memset(args, 0, sizeof(args));
@@ -24,6 +25,22 @@ public:
     Context(const context_t& src) {
         *(context_t*)this = src;
         memset(args, 0, sizeof(args));
+    }
+    Context(const Context& src) {
+        *this = src;
+    }
+    void save_sse() {
+        __asm__ __volatile__(
+            "fxsave [%[buf]]"
+            :
+        : [buf] "r"(sse)
+            : "memory");
+    }
+    void load_sse() {
+        __asm__ __volatile__(
+            "fxrstor [%[buf]]\n\t"
+            ::[buf] "r"(sse) : "memory"
+        );
     }
 };
 #endif // __IDT_H__
